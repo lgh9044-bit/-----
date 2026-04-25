@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>문학 패러다임의 전환: 김언 「사랑」 3D 궤적</title>
+    <style>
+        body { margin: 0; background: #ffffff; color: #000000; font-family: 'Pretendard', sans-serif; overflow: hidden; }
+        #ui { 
+            position: absolute; top: 30px; left: 30px; 
+            background: rgba(255, 255, 255, 0.9); 
+            padding: 25px; border-radius: 2px; 
+            border: 1px solid #000; width: 320px; z-index: 100;
+            box-shadow: 5px 5px 0px #000;
+        }
+        h2 { margin: 0 0 15px 0; font-size: 18px; font-weight: 800; border-bottom: 2px solid #000; padding-bottom: 5px; }
+        #text-box { font-size: 14px; line-height: 1.6; margin-bottom: 20px; min-height: 50px; color: #333; font-weight: 500; }
+        .data { font-family: 'Courier New', monospace; font-size: 12px; color: #666; margin-bottom: 4px; }
+        .data span { color: #ff0000; font-weight: bold; }
+        input[type=range] { 
+            width: 100%; margin: 15px 0; cursor: pointer; 
+            -webkit-appearance: none; background: #eee; height: 2px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 15px; height: 15px; background: #ff0000; border-radius: 50%;
+        }
+        #legend { position: absolute; bottom: 30px; right: 30px; font-size: 12px; color: #888; text-align: right; }
+    </style>
+</head>
+<body>
+    <div id="ui">
+        <h2>공리적 정동 시뮬레이터</h2>
+        <div id="text-box">데이터 로딩 중...</div>
+        <input type="range" id="step-slider" min="1" max="14" value="1">
+        <div class="data">INDEX: <span id="val-step">1</span> / 14</div>
+        <div class="data">X(DEVIATION): <span id="val-x">0.3</span></div>
+        <div class="data">Y(TIME): <span id="val-y">1.0</span></div>
+        <div class="data">Z(AFFECT): <span id="val-z">0.35</span></div>
+    </div>
+    <div id="legend">
+        <b>[축 정의]</b><br>
+        X+: 확장 / X-: 전복<br>
+        Z+: 황홀 / Z-: 심연
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        const dataPoints = [
+            {step:1, text:'그건 내게 없는 것이었다...', x: 0.3, y: 1.0},
+            {step:2, text:'그것을 주어야 사랑이라고 한다', x: 0.5, y: 1.5},
+            {step:3, text:'네게 주어야 하는 것이고...', x: -0.7, y: 2.0},
+            {step:4, text:'내게 없는 것만 있다...', x: -0.6, y: 1.5},
+            {step:5, text:'다시 꺼내어 네게 안겨주는 것', x: -0.65, y: 2.5},
+            {step:6, text:'바다는 멀다. 바닷가 출신에게도 멀다', x: 0.1, y: 1.0},
+            {step:7, text:'참으로 난감한 바다가 멀리 있다', x: 0.2, y: 1.0},
+            {step:8, text:'보아도 보아도 바다뿐인...', x: 0.1, y: 0.8},
+            {step:9, text:'그 바다를 보러 가자고 사랑이 있다', x: -0.8, y: 3.0},
+            {step:10, text:'그 바다를 보러가서도 사랑이 있다', x: -0.75, y: 2.8},
+            {step:11, text:'사랑은 짐이다', x: -0.5, y: 1.5},
+            {step:12, text:'사랑은 조개껍데기처럼 빛나고 나뒹군다', x: -0.6, y: 2.5},
+            {step:13, text:'그것은 무겁다. 몹시도 무거운 바다...', x: -0.6, y: 2.0},
+            {step:14, text:'그리고 웃는 바보들이 있다. 사진 속에만 있다', x: -0.95, y: 4.5}
+        ];
+
+        function calculateZ(x, y) {
+            if (x === 0) return 0;
+            return Math.sign(x) * (-y * Math.log(1 - Math.abs(x)));
+        }
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xffffff); // 흰색 배경
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        camera.position.set(12, 12, 12);
+        controls.update();
+
+        // 그리드 및 축 (검은색)
+        const gridHelper = new THREE.GridHelper(20, 20, 0x000000, 0xeeeeee);
+        scene.add(gridHelper);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+        scene.add(ambientLight);
+
+        // 곡면 (연한 회색 와이어프레임)
+        const geometry = new THREE.PlaneGeometry(1.98, 5, 40, 40);
+        const material = new THREE.MeshBasicMaterial({
+            color: 0xcccccc,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.3
+        });
+        const surface = new THREE.Mesh(geometry, material);
+        surface.rotation.x = -Math.PI / 2;
+        
+        const pos = geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+            let x = pos.getX(i);
+            let y = pos.getY(i) + 2.5;
+            pos.setZ(i, calculateZ(x, y));
+        }
+        scene.add(surface);
+
+        // 궤적 라인 (빨간색)
+        const points = dataPoints.map(p => new THREE.Vector3(p.x * 10, calculateZ(p.x, p.y), (p.y - 2.5) * 4));
+        const lineGeom = new THREE.BufferGeometry().setFromPoints(points);
+        const lineMat = new THREE.LineBasicMaterial({ color: 0xff0000, linewidth: 3 });
+        const line = new THREE.Line(lineGeom, lineMat);
+        scene.add(line);
+
+        // 마커 (빨간색 구체)
+        const marker = new THREE.Mesh(
+            new THREE.SphereGeometry(0.35, 16, 16),
+            new THREE.MeshBasicMaterial({ color: 0xff0000 })
+        );
+        scene.add(marker);
+
+        const slider = document.getElementById('step-slider');
+        function update() {
+            const d = dataPoints[parseInt(slider.value) - 1];
+            const z = calculateZ(d.x, d.y);
+            marker.position.set(d.x * 10, z, (d.y - 2.5) * 4);
+            document.getElementById('text-box').innerText = d.text;
+            document.getElementById('val-step').innerText = d.step;
+            document.getElementById('val-x').innerText = d.x;
+            document.getElementById('val-y').innerText = d.y;
+            document.getElementById('val-z').innerText = z.toFixed(2);
+        }
+        slider.oninput = update;
+        update();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
